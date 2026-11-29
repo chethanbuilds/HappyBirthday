@@ -211,69 +211,30 @@
       glowCanvas.width = Math.max(1, Math.round(vw * 0.28));
       glowCanvas.height = Math.max(1, Math.round(vh * 0.28));
 
-      // Compute seamless full-screen base framing:
-      // Portrait occupies x: 294..1024 (730px wide) with dramatic black space on left.
-      // Anchor bottom-right cleanly on standard widescreen laptops so right shoulder never floats.
-      const aspect = vw / Math.max(1, vh);
-      if (aspect >= 1.28) {
-        const sH = vh / SRC_H;
-        const sW = vw / SRC_W;
-        this.baseScale = Math.max(sH, sW);
-        // Ensure active portrait width (x: 290..1024) always fits horizontally
-        const activeWidth = (SRC_W - 285) * this.baseScale;
-        if (activeWidth > vw * 0.96) {
-          this.baseScale = (vw * 0.96) / (SRC_W - 285);
-        }
-        this.baseOffsetX = vw - SRC_W * this.baseScale;
-        this.baseOffsetY = vh - SRC_H * this.baseScale;
-      } else {
-        // Narrow / tall screens: frame the active portrait cleanly
-        this.baseScale = Math.min(vw / (SRC_W - 270), vh / SRC_H);
-        this.baseOffsetX = vw - SRC_W * this.baseScale;
-        this.baseOffsetY = (vh - SRC_H * this.baseScale) * 0.5;
-      }
+      // Calculate text height in upper portion so portrait sits cleanly below the text
+      const baseW = 1000;
+      const baseH = 750;
+      const textScale = Math.min((vw * 0.94) / baseW, (vh * 0.72) / baseH);
+      const textOffsetY = Math.max(15, (vh - baseH * textScale) * 0.10);
+      const textBottom = textOffsetY + 250 * textScale;
+
+      const availH = Math.max(260, vh - textBottom - 20);
+      const availW = vw * 0.94;
+
+      const sH = (availH * 0.96) / SRC_H;
+      const sW = availW / SRC_W;
+      this.baseScale = Math.min(sH, sW);
+
+      this.baseOffsetX = (vw - SRC_W * this.baseScale) * 0.5;
+      this.baseOffsetY = textBottom + (availH - SRC_H * this.baseScale) * 0.5;
     },
 
     update(elapsed) {
-      // Phase 2: Smooth cinematic face zoom from 7.0s to 10.4s
-      const zp = smootherstep(REVEAL_END, ZOOM_END, elapsed);
-      this.zoomProgress = zp;
-
-      // Target close-up framing: eyes, bindi, nose, smile, upper mehendi hand & flowing side hair
-      const desiredCloseHeight = 325; // portrait units spanning crown-hair to chin/upper-hand
-      const desiredCloseWidth  = 465; // portrait units spanning left waves to right waves
-      const closeScale = Math.min(vh / desiredCloseHeight, vw / desiredCloseWidth);
-      const targetScale = Math.max(this.baseScale * 1.48, Math.min(this.baseScale * 2.12, closeScale));
-
-      // Subtle living micro-breathing drift after zoom settles (never resets to black)
-      const postZoom = smoothstep(ZOOM_END, ZOOM_END + 2.5, elapsed);
-      const breathZoom = postZoom * (Math.sin((elapsed - ZOOM_END) * 0.34) * 0.022);
-      const breathPanX = postZoom * (Math.sin((elapsed - ZOOM_END) * 0.23) * 4.5);
-      const breathPanY = postZoom * (Math.cos((elapsed - ZOOM_END) * 0.29) * 3.0);
-
-      // Focus point in portrait coordinates: eyes/bindi/nose/smile slightly centered
-      const focusX = FACE_CX - 14 + breathPanX;
-      const focusY = FACE_CY + 6 + breathPanY;
-
-      const curScale = this.baseScale + (targetScale - this.baseScale) * zp;
-      const finalScale = curScale * (1 + breathZoom);
-
-      const closeOffsetX = vw * 0.515 - focusX * finalScale;
-      const closeOffsetY = vh * 0.495 - focusY * finalScale;
-
-      // Smoothly interpolate full-portrait anchor to face-centered close-up anchor
-      const baseXScaled = vw - SRC_W * finalScale;
-      const baseYScaled = this.baseOffsetY + (this.baseScale - finalScale) * (SRC_H * 0.5);
-
-      // Exact match at zp = 0
-      const startOX = this.baseOffsetX;
-      const startOY = this.baseOffsetY;
-
-      this.scale = finalScale;
-      this.offsetX = startOX + (closeOffsetX - startOX) * zp;
-      this.offsetY = startOY + (closeOffsetY - startOY) * zp;
-      void baseXScaled;
-      void baseYScaled;
+      // Keep portrait at fixed natural scale directly below text (NO enlarging/zooming after reveal)
+      this.zoomProgress = 0;
+      this.scale = this.baseScale;
+      this.offsetX = this.baseOffsetX;
+      this.offsetY = this.baseOffsetY;
     },
 
     screenToPortraitX(sx) {
@@ -290,7 +251,7 @@
   // =========================================================================
   const INTRO_PARTICLES = 135;
   const introP = Array.from({ length: INTRO_PARTICLES }, (_, k) => ({
-    x: 280 + hash01(k * 9.1) * (SRC_W - 290),
+    x: hash01(k * 9.1) * SRC_W,
     y: -hash01(k * 5.7) * 380,
     speed: 90 + hash01(k * 3.3) * 155,
     swayAmp: 3 + hash01(k * 7.9) * 8,
@@ -312,7 +273,7 @@
         homeIdx,
         phase: hash01(k * 6.3 + 1.9) * 14.0,
         period: 4.8 + hash01(k * 8.9) * 4.4,
-        driftX: (baseX[homeIdx] < 600 ? -1 : 1) * (16 + hash01(k * 4.7) * 38),
+        driftX: (baseX[homeIdx] < FACE_CX ? -1 : 1) * (16 + hash01(k * 4.7) * 38),
         driftY: -8 + hash01(k * 15.1) * 34,
         curlFreq: 1.4 + hash01(k * 3.9) * 1.6,
         glyphIdx: 1 + Math.floor(hash01(k * 19.3) * 6),
@@ -610,8 +571,10 @@
     }
   };
 
+  let pointerDownPos = null;
   window.addEventListener('pointermove', (e) => cursor.onMove(e.clientX, e.clientY), { passive: true });
   window.addEventListener('pointerdown', (e) => {
+    pointerDownPos = { x: e.clientX, y: e.clientY, time: performance.now() };
     cursor.onMove(e.clientX, e.clientY);
     if (ripples.length >= MAX_RIPPLES) ripples.shift();
     ripples.push({
@@ -624,6 +587,21 @@
       life: 1.1,
     });
   }, { passive: true });
+
+  window.addEventListener('pointerup', (e) => {
+    if (pointerDownPos) {
+      const dx = Math.abs(e.clientX - pointerDownPos.x);
+      const dy = Math.abs(e.clientY - pointerDownPos.y);
+      const dt = performance.now() - pointerDownPos.time;
+      if (dx < 18 && dy < 18 && dt < 600) {
+        if (typeof window.triggerBirthdaySurprise === 'function') {
+          window.triggerBirthdaySurprise(e.clientX, e.clientY);
+        }
+      }
+      pointerDownPos = null;
+    }
+  }, { passive: true });
+
   window.addEventListener('pointerleave', () => cursor.onLeave(), { passive: true });
   window.addEventListener('blur', () => cursor.onLeave(), { passive: true });
 
@@ -633,11 +611,19 @@
   camera.resize();
   window.addEventListener('resize', () => camera.resize());
 
+  let isStarted = false;
   let startTime = performance.now();
   let lastTime = startTime;
   let manualElapsed = null;
 
   function renderFrame(now) {
+    if (!isStarted && manualElapsed === null) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, vw, vh);
+      requestAnimationFrame(renderFrame);
+      return;
+    }
+
     const rawDt = (now - lastTime) * 0.001;
     const dt = clamp(rawDt, 0.001, 0.05);
     lastTime = now;
@@ -1076,8 +1062,25 @@
 
   // Non-intrusive inspection hook (invisible to users, useful for automated frame verification)
   window.__WALLPAPER__ = {
-    setElapsed(t) { manualElapsed = t; },
+    start() {
+      isStarted = true;
+      manualElapsed = null;
+      startTime = performance.now();
+      lastTime = startTime;
+      if (camera && typeof camera.resize === 'function') camera.resize();
+    },
+    setElapsed(t) { isStarted = true; manualElapsed = t; },
     clearElapsed() { manualElapsed = null; startTime = performance.now(); },
+    restart() {
+      isStarted = true;
+      manualElapsed = null;
+      startTime = performance.now();
+      lastTime = startTime;
+      if (camera && typeof camera.resize === 'function') camera.resize();
+    },
+    resize() {
+      if (camera && typeof camera.resize === 'function') camera.resize();
+    },
     setBlink(b) { eyeSystem.forcedBlink = b; },
     setCursor(x, y) { cursor.onMove(x, y); },
     clearCursor() { cursor.onLeave(); },

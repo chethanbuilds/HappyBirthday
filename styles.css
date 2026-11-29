@@ -1,3 +1,9 @@
+/* ==========================================================================
+   ✨ LIVING ASCII PORTRAIT & "FOR YOU" BIRTHDAY SURPRISE FOR SUNDRII
+   Exact letter.py ASCII Envelope + thankU3.py Calligraphy Stroke + Living Face
+   Pure borderless presentation - No outer boxes, no prompts, no crackers
+   ========================================================================== */
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -9,16 +15,113 @@ html, body {
   height: 100%;
   overflow: hidden;
   background-color: #000000;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  color: #f5f5f7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   BASE STAGE ARCHITECTURE
+   ========================================================================== */
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   STAGE 1: EXACT "FOR YOU" ASCII ENVELOPE (letter.py) - PURE BORDERLESS
+   ========================================================================== */
+.intro-stage {
+  z-index: 100;
+  background-color: #000000;
+  padding: 0;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s ease;
+}
+
+.intro-stage.fade-out {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+#envelope-canvas {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+  aspect-ratio: 14 / 9;
+  margin: 0 auto;
+  background-color: #030204;
+  border: none;
+  outline: none;
+  cursor: pointer;
   user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
+}
+
+/* ==========================================================================
+   STAGE 2: CALLIGRAPHY HANDWRITING (thankU3.py style)
+   ========================================================================== */
+.celebration-stage {
+  z-index: 50;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.85s ease;
+}
+
+.celebration-stage.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#handwriting-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   STAGE 3: LIVING ASCII PORTRAIT STAGE
+   ========================================================================== */
+.portrait-stage {
+  z-index: 30;
+  background: #000000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.portrait-stage.active {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 #wallpaper {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100vw;
   height: 100vh;
   display: block;
   background-color: #000000;
+}
+
+/* ==========================================================================
+   RESPONSIVENESS (< 640px)
+   ========================================================================== */
+@media (max-width: 640px) {
+  #envelope-canvas {
+    max-width: 96vw;
+  }
 }

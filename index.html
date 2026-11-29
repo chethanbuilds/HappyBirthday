@@ -2,13 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Living ASCII Portrait</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+  <title>For You | Happy Birthday Suha</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <canvas id="wallpaper" aria-label="Living ASCII Portrait Wallpaper"></canvas>
+
+  <!-- STAGE 1: Exact "For You" ASCII Envelope (letter.py) - Pure Borderless -->
+  <section id="intro-stage" class="stage intro-stage" aria-label="For You Letter Envelope">
+    <canvas id="envelope-canvas" width="560" height="360" aria-label="Exact ASCII Envelope"></canvas>
+  </section>
+
+  <!-- STAGE 2: Cursive Calligraphy Handwriting (thankU3.py style) -->
+  <section id="celebration-stage" class="stage celebration-stage" aria-label="Calligraphy Handwriting">
+    <canvas id="handwriting-canvas" aria-label="Calligraphy Handwriting"></canvas>
+  </section>
+
+  <!-- STAGE 3: Living ASCII Portrait of Sundrii -->
+  <section id="portrait-stage" class="stage portrait-stage" aria-label="Living ASCII Portrait">
+    <canvas id="wallpaper" aria-label="Living ASCII Portrait of Sundrii"></canvas>
+  </section>
+
+  <!-- Core Data & Engines -->
+  <script src="envelope-data.js"></script>
   <script src="portrait-data.js"></script>
+  <script src="handwriting-data.js"></script>
+  <script src="envelope.js"></script>
+  <script src="handwriting.js"></script>
   <script src="wallpaper.js"></script>
+  <script src="birthday-sequence.js"></script>
 </body>
 </html>
